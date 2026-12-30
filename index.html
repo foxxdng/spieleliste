@@ -52,6 +52,8 @@ form input{background:var(--bg);border-color:var(--linie);padding:0 12px;height:
 .ja{height:48px;border:0;border-radius:6px;background:var(--gold);color:#182052;font-weight:800;padding:0 20px}
 .ja:hover{background:#ffde70}
 #meldung{grid-column:1/-1;margin:0;font-weight:700}#meldung:empty{display:none}
+#wuensche{display:block;background:var(--feld);border-color:var(--linie);padding:12px 14px;min-height:120px;resize:vertical;field-sizing:content}
+#wunschstand{margin:4px 0 0;min-height:1.45em;font-size:15px;color:var(--leise)}
 #fest{border-top:1.5px solid var(--linie);margin:0;padding:0;list-style:none}
 #fest li{display:flex;justify-content:space-between;gap:16px;padding:9px 0;border-bottom:1.5px solid var(--linie)}
 #fest b{font-weight:700}#fest span{color:var(--leise);text-align:right}
@@ -72,9 +74,11 @@ form input{background:var(--bg);border-color:var(--linie);padding:0 12px;height:
 <form id="neu"><label>Spiel hinzufügen<input id="neu-name" maxlength="80" autocomplete="off" placeholder="Name des Spiels"></label>
 <label>Kommentar<input id="neu-text" maxlength="500" autocomplete="off" placeholder="Zum Beispiel die Ausgabe (freiwillig)"></label>
 <button class="ja">Hinten anstellen</button><p id="meldung" role="status"></p></form>
+<div id="wunschteil" hidden><h2>Allgemeine Wünsche</h2><p class="sub">Alles, was nicht zu einem einzelnen Spiel gehört, etwa Ideen für die Videos.</p>
+<textarea id="wuensche" rows="4" maxlength="3000" aria-label="Allgemeine Wünsche" placeholder="Zum Beispiel: mehr Spiele für zwei Personen"></textarea><p id="wunschstand" role="status"></p></div>
 <div id="festteil" hidden><h2>Schon fest eingeplant</h2><p class="sub">Diese Spiele laufen vorher und lassen sich nicht mehr verschieben.</p><ul id="fest"></ul></div>
 <div id="vorratteil" hidden><h2>Vorrat</h2><p class="sub">Ist die Liste oben leer, wird hieraus zufällig ein Spiel gezogen. Antippen stellt ein Spiel hinten an.</p><div id="vorrat"></div></div>
 </main>
 <div id="toast" role="status" hidden><span></span><button>Rückgängig</button></div>
-<script src="liste.js"></script>
+<script src="liste.js?v=2"></script>
 </body></html>

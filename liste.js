@@ -15,7 +15,7 @@ const standText=()=>{if(S)$('stand').textContent=offen?'Speichert …':'Alle Än
 async function ruf(aktion,d={}){
   const r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({schluessel,aktion,...d}),signal:AbortSignal.timeout(20000)});
   const j=await r.json();
-  if(r.status===403){gesperrt=true;S=null;$('stand').textContent='';L.replaceChildren();zeilen.clear();$('neu').hidden=$('festteil').hidden=$('vorratteil').hidden=true;hinweis('Dieser Link ist unvollständig oder nicht mehr gültig. Bitte lass ihn dir noch einmal schicken.');throw 0}
+  if(r.status===403){gesperrt=true;S=null;$('stand').textContent='';L.replaceChildren();zeilen.clear();$('neu').hidden=$('wunschteil').hidden=$('festteil').hidden=$('vorratteil').hidden=true;hinweis('Dieser Link ist unvollständig oder nicht mehr gültig. Bitte lass ihn dir noch einmal schicken.');throw 0}
   if(!r.ok)throw Error(j.fehler||'Fehler');
   return j}
 // Änderungen laufen nacheinander; der Stand vom Server gilt, sobald nichts mehr wartet
@@ -63,6 +63,13 @@ const ende=e=>{if(!zug||e.pointerId!==zug.p)return;const{id,z}=zug,da=new Set(S?
   if(e.type==='pointerup'&&da.has(id)&&f.length===da.size)setze(id,f);else male()};
 addEventListener('pointerup',ende);addEventListener('pointercancel',ende);
 
+// ein gemeinsames Textfeld; ungespeicherter eigener Text wird nie vom Server überschrieben
+const wf=$('wuensche'),ws=$('wunschstand'),w={neu:false,wartet:false,uhr:0};
+w.sichern=async()=>{clearTimeout(w.uhr);if(!w.neu)return;w.neu=false;w.wartet=true;ws.textContent='Speichert …';
+  const ok=await schreib('wuensche',{text:wf.value});w.wartet=false;if(w.neu)return;
+  if(ok){ws.textContent='Gespeichert';setTimeout(()=>{if(!w.neu&&!w.wartet)ws.textContent=''},2500)}else{w.neu=true;ws.textContent='Nicht gespeichert'}};
+wf.oninput=()=>{w.neu=true;clearTimeout(w.uhr);w.uhr=setTimeout(w.sichern,900)};wf.onblur=()=>w.sichern();
+
 function male(){if(zug||!S)return;const f=S.spiele,ids=new Set(f.map(s=>s.id));
   for(const[k,z]of zeilen)if(!ids.has(k)){clearTimeout(z.uhr);z.li.remove();zeilen.delete(k)}
   f.forEach((s,i)=>{let z=zeilen.get(s.id);if(!z)zeilen.set(s.id,z=zeile(s.id));
@@ -72,7 +79,8 @@ function male(){if(zug||!S)return;const f=S.spiele,ids=new Set(f.map(s=>s.id));
   // die Zeile mit dem Fokus bleibt im Baum stehen, die anderen ordnen sich darum
   const soll=f.map(s=>zeilen.get(s.id).li);
   if(soll.some((l,i)=>L.children[i]!==l)){const m=soll.find(l=>l.contains(document.activeElement));let danach=!m;for(const l of soll){if(l===m)danach=true;else danach?L.append(l):m.before(l)}}
-  $('neu').hidden=false;
+  $('neu').hidden=false;$('wunschteil').hidden=false;
+  if(!w.neu&&!w.wartet&&document.activeElement!==wf&&wf.value!==(S.wuensche||''))wf.value=S.wuensche||'';
   $('festteil').hidden=!S.fest.length;$('fest').replaceChildren(...S.fest.map(s=>{const l=document.createElement('li'),b=document.createElement('b'),p=document.createElement('span');b.textContent=s.name;p.textContent=s.wann;l.append(b,p);return l}));
   const v=JSON.stringify(S.vorrat);$('vorratteil').hidden=!S.vorrat.length;
   if($('vorrat').dataset.v!==v){$('vorrat').dataset.v=v;$('vorrat').replaceChildren(...S.vorrat.map(n=>{const b=document.createElement('button');b.type='button';b.textContent=n;b.onclick=async()=>{b.disabled=true;if(!await dazu(n,''))b.disabled=false};return b}))}
@@ -88,8 +96,8 @@ $('neu').onsubmit=async e=>{e.preventDefault();const b=e.target.querySelector('.
 $('neu').hidden=true;
 
 addEventListener('hashchange',()=>location.reload());
-addEventListener('beforeunload',e=>{if(offen||[...zeilen.values()].some(z=>z.neu))e.preventDefault()});
-document.addEventListener('visibilitychange',()=>{if(document.hidden)zeilen.forEach(z=>z.sichern());else lade()});
+addEventListener('beforeunload',e=>{if(offen||[...zeilen.values()].some(z=>z.neu)||w.neu)e.preventDefault()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){zeilen.forEach(z=>z.sichern());w.sichern()}else lade()});
 setInterval(()=>{if(!document.hidden&&!zug)lade()},10000);
 lade();
 }
