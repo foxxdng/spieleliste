@@ -33,8 +33,8 @@ const spiel=id=>S.spiele.find(s=>s.id===id),reihe=()=>S.spiele.map(s=>s.id);
 
 function zeile(id){
   const li=document.createElement('li');li.dataset.id=id;li.style.setProperty('--c',farbe(id));
-  li.innerHTML=`<div class="box"><button class="griff" type="button" tabindex="-1" aria-hidden="true">${ic('M8 6h.01M16 6h.01M8 12h.01M16 12h.01M8 18h.01M16 18h.01')}</button><span class="nr"></span><span class="name"></span><span class="pf"><button type="button" class="h">${ic('M6 14l6-6 6 6')}</button><button type="button" class="r">${ic('M6 10l6 6 6-6')}</button></span></div><div class="k"><textarea rows="1" maxlength="500" placeholder="Kommentar"></textarea><div class="fuss"><span class="s" hidden></span><button type="button" class="weg" hidden>Entfernen</button></div></div>`;
-  const q=s=>li.querySelector(s),z={li,nr:q('.nr'),name:q('.name'),h:q('.h'),r:q('.r'),t:q('textarea'),s:q('.s'),weg:q('.weg'),griff:q('.griff'),neu:false,uhr:0};
+  li.innerHTML=`<div class="box"><button class="griff" type="button" tabindex="-1" aria-hidden="true">${ic('M8 6h.01M16 6h.01M8 12h.01M16 12h.01M8 18h.01M16 18h.01')}</button><span class="nr"></span><span class="name"><span class="nm"></span><span class="wann"></span></span><span class="pf"><button type="button" class="h">${ic('M6 14l6-6 6 6')}</button><button type="button" class="r">${ic('M6 10l6 6 6-6')}</button></span></div><div class="k"><textarea rows="1" maxlength="500" placeholder="Kommentar"></textarea><div class="fuss"><span class="s" hidden></span><button type="button" class="weg" hidden>Entfernen</button></div></div>`;
+  const q=s=>li.querySelector(s),z={li,nr:q('.nr'),name:q('.nm'),wann:q('.wann'),h:q('.h'),r:q('.r'),t:q('textarea'),s:q('.s'),weg:q('.weg'),griff:q('.griff'),neu:false,uhr:0};
   z.sichern=async()=>{clearTimeout(z.uhr);if(!z.neu)return;const w=z.t.value;z.neu=false;z.wartet=true;z.s.textContent='Speichert …';z.s.hidden=false;
     const ok=await schreib('kommentar',{id,kommentar:w});z.wartet=false;if(z.neu)return;
     if(ok){z.s.textContent='Gespeichert';setTimeout(()=>{if(!z.neu&&!z.wartet)z.s.hidden=true},2500)}else{z.neu=true;z.s.textContent='Nicht gespeichert'}};
@@ -70,10 +70,25 @@ w.sichern=async()=>{clearTimeout(w.uhr);if(!w.neu)return;w.neu=false;w.wartet=tr
   if(ok){ws.textContent='Gespeichert';setTimeout(()=>{if(!w.neu&&!w.wartet)ws.textContent=''},2500)}else{w.neu=true;ws.textContent='Nicht gespeichert'}};
 wf.oninput=()=>{w.neu=true;clearTimeout(w.uhr);w.uhr=setTimeout(w.sichern,900)};wf.onblur=()=>w.sichern();
 
+const zeit=(d,o)=>new Date(d).toLocaleString('de-DE',{timeZone:'Europe/Berlin',...o}),tag=d=>zeit(d,{day:'numeric',month:'long'}),uhr=d=>zeit(d,{hour:'2-digit',minute:'2-digit'});
+const spanne=y=>!y.von?'':!y.bis?'ab '+tag(y.von):tag(y.von)===tag(y.bis)?tag(y.von):`${tag(y.von)} bis ${tag(y.bis)}`;
+// reine Anzeige; ohne Zahlen vom Server bleibt der Abschnitt weg
+function zahlen(){const Z=S.zahlen;$('festteil').hidden=!Z;if(!Z||offen)return;
+  const el=(t,x,c)=>{const e=document.createElement(t);if(x!=null)e.textContent=x;if(c)e.className=c;return e},n=Z.naechstes;
+  const heute=n&&tag(n.am)===tag(Date.now()),morgen=n&&tag(n.am)===tag(Date.now()+864e5);
+  $('kern').replaceChildren(...[[Z.online,'Reels sind online'],[Z.offen,'Reels kommen noch'],
+    n&&[`${heute?'Heute':morgen?'Morgen':zeit(n.am,{day:'numeric',month:'short'})}, ${uhr(n.am)}`,`Nächstes Reel: ${n.name}${n.teil?', Teil '+n.teil:''}`],
+    Z.vorrat_bis&&[tag(Z.vorrat_bis),'So lange reichen die fertigen Reels']].filter(Boolean).map(([w,t])=>{const d=el('div');d.append(el('dt',t),el('dd',w));return d}));
+  $('fest').replaceChildren(...Z.reihe.map(y=>{const l=el('li'),r=el('span',null,'rl'),b=el('i'),f=el('i');
+    r.append(el('span',!y.reels?'Anzahl noch offen':y.online?`${y.online} von ${y.reels} Reels online`:y.reels===1?'1 Reel':`${y.reels} Reels`));
+    if(y.reels){f.style.width=y.online/y.reels*100+'%';b.append(f);r.append(b)}
+    l.append(el('b',y.name),r,el('span',spanne(y)||'Termin noch offen','tm'),el('span',y.stand,'st'));return l}));
+  $('takt').textContent=Z.zeiten?.length?`Neue Spiele: ${Z.zeiten.length===1?'ein Reel':Z.zeiten.length===2?'zwei Reels':Z.zeiten.length+' Reels'} am Tag, um ${Z.zeiten.map(t=>t.replace(':00','')).join(' und ')} Uhr.`:''}
+
 function male(){if(zug||!S)return;const f=S.spiele,ids=new Set(f.map(s=>s.id));
   for(const[k,z]of zeilen)if(!ids.has(k)){clearTimeout(z.uhr);z.li.remove();zeilen.delete(k)}
   f.forEach((s,i)=>{let z=zeilen.get(s.id);if(!z)zeilen.set(s.id,z=zeile(s.id));
-    z.nr.textContent=i+1;z.name.textContent=s.name;z.h.disabled=!i;z.r.disabled=i===f.length-1;
+    z.nr.textContent=i+1;z.name.textContent=s.name;const y=S.zahlen?.reihe.find(x=>x.id===s.id);z.wann.textContent=y?[y.reels&&(y.reels===1?'1 Reel':y.reels+' Reels'),offen?'':spanne(y)].filter(Boolean).join(', '):'';z.wann.hidden=!z.wann.textContent;z.h.disabled=!i;z.r.disabled=i===f.length-1;
     z.h.setAttribute('aria-label',s.name+' nach oben');z.r.setAttribute('aria-label',s.name+' nach unten');z.t.setAttribute('aria-label','Kommentar zu '+s.name);z.weg.hidden=!s.eigen;
     if(!z.neu&&!z.wartet&&document.activeElement!==z.t&&z.t.value!==s.kommentar)z.t.value=s.kommentar});
   // die Zeile mit dem Fokus bleibt im Baum stehen, die anderen ordnen sich darum
@@ -81,7 +96,7 @@ function male(){if(zug||!S)return;const f=S.spiele,ids=new Set(f.map(s=>s.id));
   if(soll.some((l,i)=>L.children[i]!==l)){const m=soll.find(l=>l.contains(document.activeElement));let danach=!m;for(const l of soll){if(l===m)danach=true;else danach?L.append(l):m.before(l)}}
   $('neu').hidden=false;$('wunschteil').hidden=false;
   if(!w.neu&&!w.wartet&&document.activeElement!==wf&&wf.value!==(S.wuensche||''))wf.value=S.wuensche||'';
-  $('festteil').hidden=!S.fest.length;$('fest').replaceChildren(...S.fest.map(s=>{const l=document.createElement('li'),b=document.createElement('b'),p=document.createElement('span');b.textContent=s.name;p.textContent=s.wann;l.append(b,p);return l}));
+  zahlen();
   const v=JSON.stringify(S.vorrat);$('vorratteil').hidden=!S.vorrat.length;
   if($('vorrat').dataset.v!==v){$('vorrat').dataset.v=v;$('vorrat').replaceChildren(...S.vorrat.map(n=>{const b=document.createElement('button');b.type='button';b.textContent=n;b.onclick=async()=>{b.disabled=true;if(!await dazu(n,''))b.disabled=false};return b}))}
   standText()}
